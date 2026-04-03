@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morse</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;600;700&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --card-secondary: #2c2c2e;
+    --text: #ffffff;
+    --text-secondary: #8e8e93;
+    --accent: #0a84ff;
+    --dot: #30d158;
+    --dash: #ff9f0a;
+    --separator: #38383a;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow-y: auto;
+    min-height: 100vh;
+    height: auto;
+  }
+
+  .header {
+    width: 100%;
+    padding: 60px 24px 20px;
+    text-align: center;
+  }
+
+  .header h1 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .header p {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .translation-area {
+    width: calc(100% - 48px);
+    max-width: 600px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    margin: 12px 0;
+    min-height: 100px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .translation-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+
+  .translation-text {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 2px;
+    word-break: break-word;
+    line-height: 1.3;
+    min-height: 42px;
+    color: var(--text);
+  }
+
+  .translation-text .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 32px;
+    background: var(--accent);
+    animation: blink 1s step-end infinite;
+    vertical-align: text-bottom;
+    margin-left: 2px;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  .morse-display {
+    width: calc(100% - 48px);
+    max-width: 600px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin: 8px 0;
+    position: sticky;
+    top: 132px;
+    z-index: 10;
+  }
+
+  .morse-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+  }
+
+  .morse-text {
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 6px;
+    font-family: 'SF Mono', 'Menlo', monospace;
+    color: var(--text);
+    min-height: 36px;
+    word-break: break-word;
+  }
+
+  .morse-text .dot {
+    color: var(--dot);
+  }
+
+  .morse-text .dash {
+    color: var(--dash);
+  }
+
+  .morse-text .space {
+    margin: 0 4px;
+  }
+
+  .input-area {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .key-visual {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 3px solid var(--separator);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.08s ease;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .key-visual.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(0.95);
+    box-shadow: 0 0 60px rgba(10, 132, 255, 0.4);
+  }
+
+  .key-visual .label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: color 0.08s ease;
+  }
+
+  .key-visual.active .label {
+    color: white;
+  }
+
+  .timer-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+
+  .timer-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .timer-ring circle {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-dasharray: 615;
+    stroke-dashoffset: 615;
+    transition: stroke-dashoffset 0.05s linear;
+    opacity: 0.5;
+  }
+
+  .hint-bar {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+    padding: 12px 20px;
+    background: var(--card);
+    border-radius: 12px;
+  }
+
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .hint .symbol {
+    font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .hint .dot-symbol { color: var(--dot); }
+  .hint .dash-symbol { color: var(--dash); }
+
+  .speed-control {
+    width: calc(100% - 48px);
+    max-width: 600px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin: 8px 0;
+  }
+
+  .speed-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .speed-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .speed-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .speed-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--separator);
+    outline: none;
+  }
+
+  .speed-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  .speed-hints {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .controls {
+    width: calc(100% - 48px);
+    max-width: 600px;
+    display: flex;
+    gap: 8px;
+    padding-bottom: 40px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .btn-danger {
+    background: rgba(255, 69, 58, 0.15);
+    color: #ff453a;
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    height: 20px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+  }
+
+  .status-dot.listening {
+    background: var(--dot);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .reference {
+    width: calc(100% - 48px);
+    max-width: 600px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    margin: 20px 0 0;
+  }
+
+  .reference-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 16px;
+  }
+
+  .reference-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 16px;
+  }
+
+  .reference-tab {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .reference-tab.active {
+    background: var(--card-secondary);
+    color: var(--text);
+  }
+
+  .reference-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 6px;
+  }
+
+  .reference-grid.hidden {
+    display: none;
+  }
+
+  .ref-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 10px;
+  }
+
+  .ref-letter {
+    font-size: 20px;
+    font-weight: 600;
+    width: 24px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .ref-morse {
+    font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--text-secondary);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Morse</h1>
+  <p>Tik met de spatiebalk om morse te seinen</p>
+</div>
+
+<div class="translation-area">
+  <div class="translation-label">Vertaling</div>
+  <div class="translation-text" id="translation"><span class="cursor"></span></div>
+</div>
+
+<div class="morse-display">
+  <div class="morse-label">Morse code</div>
+  <div class="morse-text" id="morseDisplay"></div>
+</div>
+
+<div class="input-area">
+  <div class="key-visual" id="keyVisual">
+    <div class="timer-ring">
+      <svg viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="98" id="timerCircle"/>
+      </svg>
+    </div>
+    <span class="label">Spatie</span>
+  </div>
+
+  <div class="hint-bar">
+    <div class="hint">
+      <span class="symbol dot-symbol">.</span>
+      <span>Kort indrukken</span>
+    </div>
+    <div class="hint">
+      <span class="symbol dash-symbol">&mdash;</span>
+      <span>Lang indrukken</span>
+    </div>
+  </div>
+
+  <div class="status-indicator">
+    <div class="status-dot listening" id="statusDot"></div>
+    <span id="statusText">Luistert...</span>
+  </div>
+</div>
+
+<div class="speed-control">
+  <div class="speed-header">
+    <span class="speed-label">Snelheid</span>
+    <span class="speed-value" id="speedValue">Normaal</span>
+  </div>
+  <input type="range" class="speed-slider" id="speedSlider" min="1" max="9" value="5" step="1">
+  <div class="speed-hints">
+    <span>Langzaam</span>
+    <span>Snel</span>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-secondary" id="undoBtn">Ongedaan maken</button>
+  <button class="btn btn-danger" id="clearBtn">Wissen</button>
+</div>
+
+<div class="reference">
+  <div class="reference-label">Alfabet</div>
+  <div class="reference-tabs">
+    <button class="reference-tab active" data-tab="letters">A – Z</button>
+    <button class="reference-tab" data-tab="numbers">0 – 9</button>
+    <button class="reference-tab" data-tab="symbols">Tekens</button>
+  </div>
+  <div class="reference-grid" id="grid-letters"></div>
+  <div class="reference-grid hidden" id="grid-numbers"></div>
+  <div class="reference-grid hidden" id="grid-symbols"></div>
+</div>
+
+<div style="height: 40px;"></div>
+
+<script>
+const MORSE_CODE = {
+  '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E',
+  '..-.': 'F', '--.': 'G', '....': 'H', '..': 'I', '.---': 'J',
+  '-.-': 'K', '.-..': 'L', '--': 'M', '-.': 'N', '---': 'O',
+  '.--.': 'P', '--.-': 'Q', '.-.': 'R', '...': 'S', '-': 'T',
+  '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X', '-.--': 'Y',
+  '--..': 'Z',
+  '-----': '0', '.----': '1', '..---': '2', '...--': '3',
+  '....-': '4', '.....': '5', '-....': '6', '--...': '7',
+  '---..': '8', '----.': '9',
+  '.-.-.-': '.', '--..--': ',', '..--..': '?', '.----.': "'",
+  '-.-.--': '!', '-..-.': '/', '-.--.': '(', '-.--.-': ')',
+  '.-...': '&', '---...': ':', '-.-.-.': ';', '-...-': '=',
+  '.-.-.': '+', '-....-': '-', '..--.-': '_', '.-..-.': '"',
+  '...-..-': '$', '.--.-.': '@',
+};
+
+const BASE_DOT = 200;
+const BASE_LETTER_GAP = 600;
+const BASE_WORD_GAP = 1400;
+
+let dotThreshold = BASE_DOT;
+let letterGap = BASE_LETTER_GAP;
+let wordGap = BASE_WORD_GAP;
+
+let pressStart = 0;
+let currentMorse = '';
+let fullMorse = '';
+let translatedText = '';
+let letterTimer = null;
+let wordTimer = null;
+let holdInterval = null;
+let isPressed = false;
+let history = [];
+
+// Audio: sine wave toon op 600Hz terwijl je indrukt
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let oscillator = null;
+let gainNode = null;
+
+function startTone() {
+  oscillator = audioCtx.createOscillator();
+  gainNode = audioCtx.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.value = 600;
+  gainNode.gain.value = 0.3;
+  oscillator.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  oscillator.start();
+}
+
+function stopTone() {
+  if (gainNode) {
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+  }
+  if (oscillator) {
+    oscillator.stop(audioCtx.currentTime + 0.05);
+    oscillator = null;
+    gainNode = null;
+  }
+}
+
+const translationEl = document.getElementById('translation');
+const morseDisplayEl = document.getElementById('morseDisplay');
+const keyVisual = document.getElementById('keyVisual');
+const timerCircle = document.getElementById('timerCircle');
+const statusText = document.getElementById('statusText');
+const statusDot = document.getElementById('statusDot');
+const undoBtn = document.getElementById('undoBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+function saveState() {
+  history.push({
+    currentMorse: currentMorse,
+    fullMorse: fullMorse,
+    translatedText: translatedText
+  });
+  if (history.length > 50) history.shift();
+}
+
+function renderTranslation() {
+  const text = translatedText + (currentMorse ? '?' : '');
+  translationEl.innerHTML = (text || '') + '<span class="cursor"></span>';
+}
+
+function renderMorse() {
+  let html = '';
+  const display = fullMorse + (fullMorse && currentMorse ? ' ' : '') + currentMorse;
+  for (const ch of display) {
+    if (ch === '.') {
+      html += '<span class="dot">.</span>';
+    } else if (ch === '-') {
+      html += '<span class="dash">&mdash;</span>';
+    } else if (ch === ' ') {
+      html += '<span class="space"> </span>';
+    } else if (ch === '/') {
+      html += '<span class="space"> / </span>';
+    }
+  }
+  morseDisplayEl.innerHTML = html;
+}
+
+function commitLetter() {
+  if (!currentMorse) return;
+  const letter = MORSE_CODE[currentMorse] || '?';
+  saveState();
+  translatedText += letter;
+  fullMorse += (fullMorse ? ' ' : '') + currentMorse;
+  currentMorse = '';
+  renderTranslation();
+  renderMorse();
+  statusText.textContent = `"${letter}" herkend`;
+  setTimeout(() => {
+    if (!isPressed) {
+      statusText.textContent = 'Luistert...';
+    }
+  }, 1000);
+}
+
+function commitWord() {
+  if (!translatedText || translatedText.endsWith(' ')) return;
+  saveState();
+  translatedText += ' ';
+  fullMorse += ' /';
+  renderTranslation();
+  renderMorse();
+}
+
+function onPress() {
+  if (isPressed) return;
+  isPressed = true;
+  pressStart = Date.now();
+  keyVisual.classList.add('active');
+  clearTimeout(letterTimer);
+  clearTimeout(wordTimer);
+
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  startTone();
+
+  holdInterval = setInterval(() => {
+    const elapsed = Date.now() - pressStart;
+    const progress = Math.min(elapsed / dotThreshold, 1);
+    const circumference = 2 * Math.PI * 98;
+    timerCircle.style.strokeDashoffset = circumference * (1 - progress);
+  }, 16);
+
+  statusText.textContent = 'Ingedrukt...';
+}
+
+function onRelease() {
+  if (!isPressed) return;
+  isPressed = false;
+  const duration = Date.now() - pressStart;
+  keyVisual.classList.remove('active');
+
+  clearInterval(holdInterval);
+  stopTone();
+  timerCircle.style.strokeDashoffset = 615;
+
+  if (duration < dotThreshold) {
+    currentMorse += '.';
+    statusText.textContent = 'Punt (.)';
+  } else {
+    currentMorse += '-';
+    statusText.textContent = 'Streep (—)';
+  }
+
+  renderMorse();
+
+  letterTimer = setTimeout(() => {
+    commitLetter();
+  }, letterGap);
+
+  wordTimer = setTimeout(() => {
+    commitWord();
+  }, wordGap);
+}
+
+// Keyboard
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !e.repeat) {
+    e.preventDefault();
+    onPress();
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    onRelease();
+  }
+});
+
+// Touch/Mouse on button
+keyVisual.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  onPress();
+});
+document.addEventListener('mouseup', () => onRelease());
+
+keyVisual.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  onPress();
+}, { passive: false });
+document.addEventListener('touchend', () => onRelease());
+
+// Controls
+undoBtn.addEventListener('click', () => {
+  if (currentMorse) {
+    currentMorse = '';
+    clearTimeout(letterTimer);
+    clearTimeout(wordTimer);
+    renderMorse();
+    renderTranslation();
+    return;
+  }
+  if (history.length === 0) return;
+  const prev = history.pop();
+  currentMorse = prev.currentMorse;
+  fullMorse = prev.fullMorse;
+  translatedText = prev.translatedText;
+  clearTimeout(letterTimer);
+  clearTimeout(wordTimer);
+  renderMorse();
+  renderTranslation();
+});
+
+clearBtn.addEventListener('click', () => {
+  saveState();
+  currentMorse = '';
+  fullMorse = '';
+  translatedText = '';
+  clearTimeout(letterTimer);
+  clearTimeout(wordTimer);
+  renderMorse();
+  renderTranslation();
+  statusText.textContent = 'Luistert...';
+});
+
+renderTranslation();
+
+// Speed slider
+const speedSlider = document.getElementById('speedSlider');
+const speedValueEl = document.getElementById('speedValue');
+const speedLabels = ['','Heel langzaam','Langzaam','Rustig','Ontspannen','Normaal','Vlot','Snel','Heel snel','Expert'];
+
+function updateSpeed() {
+  const val = parseInt(speedSlider.value);
+  const scale = 2.5 - (val - 1) * 0.275;
+  dotThreshold = Math.round(BASE_DOT * scale);
+  letterGap = Math.round(BASE_LETTER_GAP * scale);
+  wordGap = Math.round(BASE_WORD_GAP * scale);
+  speedValueEl.textContent = speedLabels[val];
+}
+
+speedSlider.addEventListener('input', updateSpeed);
+updateSpeed();
+
+// Reference grid
+const LETTERS = {
+  'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.',
+  'G':'--.','H':'....','I':'..','J':'.---','K':'-.-','L':'.-..',
+  'M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.',
+  'S':'...','T':'-','U':'..-','V':'...-','W':'.--','X':'-..-',
+  'Y':'-.--','Z':'--..'
+};
+const NUMBERS = {
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+  '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'
+};
+const SYMBOLS = {
+  '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--',
+  '/':'-..-.','(':'-.--.',')':'-.--.-',':':'---...',
+  ';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-'
+};
+
+function buildGrid(container, map) {
+  for (const [char, morse] of Object.entries(map)) {
+    const el = document.createElement('div');
+    el.className = 'ref-item';
+    const morseColored = morse.split('').map(c =>
+      c === '.' ? '<span style="color:var(--dot)">.</span>' : '<span style="color:var(--dash)">&mdash;</span>'
+    ).join('');
+    el.innerHTML = `<span class="ref-letter">${char}</span><span class="ref-morse">${morseColored}</span>`;
+    container.appendChild(el);
+  }
+}
+
+buildGrid(document.getElementById('grid-letters'), LETTERS);
+buildGrid(document.getElementById('grid-numbers'), NUMBERS);
+buildGrid(document.getElementById('grid-symbols'), SYMBOLS);
+
+document.querySelectorAll('.reference-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.reference-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.reference-grid').forEach(g => g.classList.add('hidden'));
+    tab.classList.add('active');
+    document.getElementById('grid-' + tab.dataset.tab).classList.remove('hidden');
+  });
+});
+</script>
+</body>
+</html>
